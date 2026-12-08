@@ -1,0 +1,37 @@
+name: Validation
+
+on:
+  push:
+    branches:
+      - '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-*'
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Cancel obsolete runs for a branch or PR without cancelling its other event's check.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      # The combined check includes TypeScript diagnostics through lint.
+      - name: TypeScript, lint, and unit tests
+        run: npm run check
+      - name: Validate campaign puzzles
+        run: npm run verify:levels
