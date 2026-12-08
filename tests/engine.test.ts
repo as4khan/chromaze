@@ -1,3 +1,4 @@
+/** Exercises pure slide, paint, state restoration, and offline solver contracts. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { animationPlan, commitSlide, complete, floorTiles, initialGame, key, Level, MS_PER_TILE, paint, reachedTiles, slide, swipeDirection, undo } from '../src/game/engine';
@@ -94,4 +95,12 @@ for (const level of levels) test(`level ${level.id} solver produces a fully pain
 test('solver rejects a connected maze whose middle branch cannot be reached', () => {
   const impossible: Level = { id:0, name:'Impossible', start:{row:0,col:0}, grid:['...', '#.#', '#.#'] };
   assert.equal(solve(impossible), null);
+});
+
+test('solver deterministically chooses among equally short full-paint routes', () => {
+  const square = { ...corridor, grid: ['..', '..'] };
+  // Either direction around the square can finish in three slides.
+  for (let run = 0; run < 2; run++) {
+    assert.deepEqual(solve(square), ['down', 'right', 'up']);
+  }
 });

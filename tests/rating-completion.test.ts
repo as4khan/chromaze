@@ -1,9 +1,10 @@
-/** Exercise the actual screen finish/Undo callbacks and result content without a native runtime. */
+/** Exercise the gameplay screen's completion and reset callbacks without a native runtime. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import type { AlertButton } from 'react-native';
 import * as engine from '../src/game/engine';
 import * as controls from '../src/game/controls';
 import * as catalog from '../src/game/levels';
@@ -22,6 +23,7 @@ function fixture(initialBest: number | null = null, detours = 0) {
   movement = controls.requestMovement(level, movement, solution.at(-1)!);
   const slots: any[] = []; let cursor = 0, best = initialBest;
   const reports: [number, number][] = [];
+  const confirmations: AlertButton[][] = [];
   const state = (initial: any) => { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
     return [slots[i], (next: any) => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; };
   const memo = (factory: () => any, deps: any[]) => { const i = cursor++, prev = slots[i];
@@ -35,7 +37,7 @@ function fixture(initialBest: number | null = null, detours = 0) {
   runInNewContext(compiled, { exports, require: (name: string) => {
     if (name === 'react') return react;
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-    if (name === 'react-native') return { BackHandler: { addEventListener: () => ({ remove() {} }) }, Image: 'Image', View: 'View', Text: 'Text', ScrollView: 'Scroll', useWindowDimensions: () => ({ height: 800 }), StyleSheet: { create: (v: any) => v } };
+    if (name === 'react-native') return { Alert: { alert: (_title: string, _message: string, buttons: AlertButton[]) => { confirmations.push(buttons); } }, BackHandler: { addEventListener: () => ({ remove() {} }) }, Image: 'Image', View: 'View', Text: 'Text', ScrollView: 'Scroll', useWindowDimensions: () => ({ height: 800 }), StyleSheet: { create: (v: any) => v } };
     if (name === 'react-native-gesture-handler') return { Gesture: { Pan: builder }, GestureDetector: 'Detector' };
     if (name === 'react-native-reanimated') return { __esModule: true, default: { View: 'AnimatedView' }, runOnJS: (fn: any) => fn, useSharedValue: ref, useAnimatedStyle: (fn: any) => fn(), withTiming: (v: any) => v, ReduceMotion: { System: 'system' } };
     if (name === '../game/engine') return engine;
@@ -55,7 +57,8 @@ function fixture(initialBest: number | null = null, detours = 0) {
   const all = (node: any, match: (node: Node) => boolean): Node[] => Array.isArray(node) ? node.flatMap(n => all(n, match)) : !node || typeof node !== 'object' ? [] : [...(match(node) ? [node] : []), ...all(node.props?.children, match)];
   const find = (type: string) => { const node = all(render(), n => n.type === type || n.type?.name === type)[0]; assert.ok(node, type); return node; };
   all(render(), n => !!n.props?.onLayout)[0]!.props.onLayout({ nativeEvent: { layout: { width: 320, height: 400 } } });
-  return { find, all, reports, render, setBest: (value: number) => { best = value; }, renderResult: () => { const node = find('Completion'); cursor = 100; return node.type(node.props); },
+  const restart = () => all(render(), n => n.type === 'Button' && n.props.label === 'Restart')[0]!.props;
+  return { find, all, reports, render, restart, confirmations, setBest: (value: number) => { best = value; }, renderResult: () => { const node = find('Completion'); cursor = 100; return node.type(node.props); },
     lastDirection: solution.at(-1)! };
 }
 test('completion reports the final committed move, ignores stale callbacks, and retains awards through Undo/Restart', () => {
@@ -75,9 +78,39 @@ test('completion reports the final committed move, ignores stale callbacks, and 
   result = game.find('Completion'); assert.equal(result.props.previousBest, 5); assert.equal(result.props.personalBest, 5);
   assert.equal(game.reports.length, 2);
   game.all(game.renderResult(), n => n.type === 'Button' && n.props.label === 'Undo last slide')[0]!.props.onPress();
-  game.all(game.render(), n => n.type === 'Button' && n.props.label === 'Restart')[0]!.props.onPress();
+  game.restart().onPress();
+  game.confirmations.at(-1)?.find(button => button.style === 'destructive')?.onPress?.();
   const restarted = game.find('MazeBoard'); assert.equal(restarted.props.game.moves, 0); assert.equal(restarted.props.game.history.length, 0);
   assert.deepEqual(game.reports, [[0, 5], [0, 5]]);
+});
+
+test('Restart preserves the run until confirmed and skips confirmation at zero moves', () => {
+  const game = fixture();
+  assert.equal(game.restart().disabled, true);
+  assert.equal(game.confirmations.length, 0);
+
+  const board = game.find('MazeBoard');
+  board.props.onFinish(board.props.active.id);
+  game.find('Completion').props.onUndo();
+  const before = game.find('MazeBoard').props.game;
+  assert.ok(before.moves > 0);
+
+  game.restart().onPress();
+  assert.strictEqual(game.find('MazeBoard').props.game, before);
+  const cancel = game.confirmations.pop()?.find(button => button.style === 'cancel');
+  assert.ok(cancel);
+  cancel.onPress?.();
+  assert.strictEqual(game.find('MazeBoard').props.game, before);
+
+  game.restart().onPress();
+  const confirm = game.confirmations.pop()?.find(button => button.style === 'destructive');
+  assert.ok(confirm?.onPress);
+  confirm.onPress();
+  const initial = engine.initialGame(catalog.levels[0]!);
+  assert.deepEqual(game.find('MazeBoard').props.game, initial);
+  game.restart().onPress();
+  assert.equal(game.confirmations.length, 0);
+  assert.deepEqual(game.find('MazeBoard').props.game, initial);
 });
 test('a recovered personal best during a slide does not change the animation finish callback', () => {
   const game = fixture(10), finish = game.find('MazeBoard').props.onFinish;

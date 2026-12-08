@@ -1,3 +1,13 @@
+# Reusable automated checks
+
+- Run `npm.cmd run check` for TypeScript diagnostics, control-flow lint (unreachable code, unused labels, and switch fallthrough), and the existing Node test suite. The standalone commands are `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd test`.
+- The suite covers movement, walls and boundaries, paint and clipping, Undo/Restart, completion, and campaign progression. Run `npm.cmd run verify:levels` for deterministic shortest legal full-paint replays and campaign data checks. A solver state-budget result leaves solvability unverified.
+- The current grid and movement rules have no switches or doors. When those mechanics land, add cases for activation timing, closed-door collision, open-door traversal, Undo/Restart state restoration, and legal solver replay with changing door state. Keep device acceptance separate.
+
+## Hosted validation
+
+The [Validation workflow](../.github/workflows/validation.yml) installs the lockfile on a GitHub-hosted Node 24 runner and runs the combined check and campaign validator. After an approved publish it runs on milestone branch pushes and on PRs targeting `main`. A newer run supersedes an older one for the same ref. For merge readiness, use the pull request run for the current head and record its link and result. A branch push run checks the branch by itself. Rerunning a hosted job requires separate authorization.
+
 # Milestone 2.2 level design tools
 
 October 25, 2026: all 128 tests pass, TypeScript passes, and full campaign validation passes for the unchanged 20 layouts. The generated [LEVEL-ANALYSIS.md](LEVEL-ANALYSIS.md) records dimensions, floor counts, verified optimal moves, move-based estimated difficulty, and two near-match warnings (10/12 and 12/15); there are no exact duplicates or validation errors. Strict mode intentionally returns nonzero for those warnings.

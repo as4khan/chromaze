@@ -40,6 +40,8 @@ The solver uses breadth-first search over stopping position **and painted floor 
 
 Current verification and device-testing limits are recorded in [docs/TESTING.md](docs/TESTING.md).
 
+See the [Chromaze agentic workflow manual](docs/AGENTIC_WORKFLOW.md) for Codex setup, development modes, approval checkpoints, and release steps.
+
 See [docs/LEVEL-AUTHORING.md](docs/LEVEL-AUTHORING.md) for ASCII authoring, candidate validation, JSON reports, strict mode, and adding future world/stage packs.
 
 ## Code map

@@ -1,6 +1,6 @@
 /** Gameplay coordinator connecting touch commands, committed movement state, rendering, and level actions. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
 import { Button } from '../components/Button';
@@ -101,6 +101,22 @@ export function GameScreen({ index, onHome, onComplete, onNext, appearance, pers
     touch.value = initialTouch();
     update(undoLast ? resetMovement(level, state.current, undo(state.current.game)) : resetMovement(level, state.current));
   };
+  /** Confirm discarding a run only after the player has committed a move. */
+  const restart = () => {
+    const current = state.current;
+    if (current.active) return;
+    if (!current.game.moves) {
+      reset();
+      return;
+    }
+    Alert.alert('Restart level?', 'Your paint and moves for this run will be reset.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Restart', style: 'destructive', onPress: () => {
+        // A delayed dialog callback must only reset the run it was opened for.
+        if (state.current === current) reset();
+      } },
+    ], { cancelable: true });
+  };
   // Clear active/pending state before unmounting so late callbacks cannot complete the old run.
   const leave = useCallback(() => {
     touching.value = false;
@@ -153,7 +169,7 @@ export function GameScreen({ index, onHome, onComplete, onNext, appearance, pers
     </View>
     <Text style={styles.hint}>Flick to roll. Keep dragging to steer.</Text>
     <View style={styles.actions}><View style={{ flex: 1 }}><Button icon={icons.undo} label="Undo" secondary disabled={!!active || !game.history.length} onPress={() => reset(true)} /></View>
-      <View style={{ flex: 1 }}><Button icon={icons.restart} label="Restart" secondary disabled={!!active} onPress={() => reset()} /></View></View>
+      <View style={{ flex: 1 }}><Button icon={icons.restart} label="Restart" secondary disabled={!!active} onPress={restart} /></View></View>
   </View>;
 }
 const styles = StyleSheet.create({
