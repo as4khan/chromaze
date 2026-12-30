@@ -42,7 +42,7 @@ export function requestMovement(level: Level, state: Movement, direction: Direct
   if (state.phase === 'completing') return state;
   // Check buffered collision later from the stopping tile, not from the current slide's origin.
   if (state.phase === 'sliding') return { ...state, pending: direction };
-  const path = slide(level, state.game.position, direction);
+  const path = slide(level, state.game.position, direction, state.game.painted);
   if (!path.length) return state;
   const id = state.serial + 1;
   return { ...state, phase: 'sliding', active: { origin: state.game.position, path, id }, pending: null, serial: id };

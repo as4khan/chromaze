@@ -38,7 +38,7 @@ export function HomeScreen({ progress, onPlay, appearance, onCustomize, onLevels
         <Button icon={icons.next} label="Choose level" secondary onPress={onLevels} />
         <CampaignProgress completed={progress.completed.length} total={levels.length} stars={totalStars(progress)} />
         <Button icon={icons.sparkle} label={'Choose ball · ' + appearance.name} secondary onPress={onCustomize} />
-        <Text style={styles.footer}>20 MAZES. FOUR STAGES. YOUR FLOW.</Text>
+        <Text style={styles.footer}>{levels.length} MAZES. FIND YOUR FLOW.</Text>
       </View>
     </View>
   </ScrollView>;

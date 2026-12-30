@@ -2,11 +2,22 @@
 
 - Run `npm.cmd run check` for TypeScript diagnostics, control-flow lint (unreachable code, unused labels, and switch fallthrough), and the existing Node test suite. The standalone commands are `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd test`.
 - The suite covers movement, walls and boundaries, paint and clipping, Undo/Restart, completion, and campaign progression. Run `npm.cmd run verify:levels` for deterministic shortest legal full-paint replays and campaign data checks. A solver state-budget result leaves solvability unverified.
-- The current grid and movement rules have no switches or doors. When those mechanics land, add cases for activation timing, closed-door collision, open-door traversal, Undo/Restart state restoration, and legal solver replay with changing door state. Keep device acceptance separate.
+- The Connections tests cover switch activation at commit, door collision and traversal, Undo/Restart, and legal solver replay. Run the device checks separately.
 
 ## Hosted validation
 
 The [Validation workflow](../.github/workflows/validation.yml) installs the lockfile on a GitHub-hosted Node 24 runner and runs the combined check and campaign validator. After an approved publish it runs on milestone branch pushes and on PRs targeting `main`. A newer run supersedes an older one for the same ref. For merge readiness, use the pull request run for the current head and record its link and result. A branch push run checks the branch by itself. Rerunning a hosted job requires separate authorization.
+# Milestone 3.0 switches and doors
+
+December 29, 2026: after Expo SDK 58 dependency alignment, the live dependency check, TypeScript and control-flow lint, all 153 tests, ordinary validation of 25 levels, and iOS/Android Hermes exports passed. Strict validation reported only the existing 10/12 and 12/15 near matches. The maintainer confirmed that the phone test scenarios passed on one platform and approved release with the second platform pending.
+
+October 26, 2026: all 149 automated tests pass, TypeScript passes, all 25 levels validate, and final iOS/Android Hermes bundles export successfully with all 24 supplied mechanism sprites. Levels 21–25 have exact dynamic-collision optima of 6, 15, 22, 19, and 26 moves. All original stage files, rating/progression records and storage keys, preferences, and dependency versions remain unchanged. Only the two pre-existing near-match pairs (10/12 and 12/15) remain flagged.
+
+New coverage checks commit-time switch activation, one-to-many/independent links, initially painted switches, closed-door collision and paint counts, buffered follow-up movement, stale callbacks, Undo/Restart, an impossible self-locked puzzle, complete-20-to-Level-21 migration retaining 60 stars, and Level 25 completion. All 25 shortest solutions replay legally. Software-Skia regressions check stable paint coverage across commits and prevent particles at closed doors. PNG decoding and shared-canvas geometry tests cover four colors, switch states, both gate orientations, and ball-width clearance between open posts. CLI authoring accepts validated mechanism JSON alongside ASCII grids.
+
+The initial attempt to change the whole paint clip as doors opened altered antialiased boundary coverage; the final renderer keeps the original paint mask stable and adds closed-door exclusions only for particles. Existing paint tolerances were not relaxed. Static software-Skia sprite alignment was reviewed on initial/opened Levels 21 and 25; it is not native execution. The runtime solver remains offline; production imports still exclude developer tools.
+
+See [MECHANISMS.md](MECHANISMS.md) for schema, determinism, asset treatment, and iPhone checks. Native sprite readability, activation/door timing during rapid buffered slides, reduced motion, screen readers, real save relaunches, and 60/120 Hz performance remain unverified on a physical device. No new dependencies, backend, asset extraction, or sprite regeneration were introduced.
 
 # Milestone 2.2 level design tools
 

@@ -1,5 +1,5 @@
 /** Shared floor silhouette and ribbon geometry, independent of Skia for deterministic rendering tests. */
-import { floorTiles, isFloor, Level } from '../game/engine';
+import { floorTiles, isFloor, Level, Point } from '../game/engine';
 
 export type PaintRect = { x: number; y: number; width: number; height: number };
 /** Clockwise, closed rectangles share winding so a single fill has no antialiased internal tile edges. */
@@ -8,8 +8,9 @@ function rectangle({ x, y, width, height }: PaintRect): string {
 }
 
 /** Round only exposed convex corners; shared floor edges meet exactly, without overdraw into walls. */
-export function floorOutline(level: Level, cell: number): string {
-  return floorTiles(level).map(({ row, col }) => {
+export function floorOutline(level: Level, cell: number, excluded: readonly Point[] = []): string {
+  // Exclude closed door footprints without changing neighboring corner shapes when a door opens.
+  return floorTiles(level).filter(tile => !excluded.some(p => p.row === tile.row && p.col === tile.col)).map(({ row, col }) => {
     const x = col * cell, y = row * cell, right = x + cell, bottom = y + cell, r = cell * 0.15;
     const up = isFloor(level, { row: row - 1, col }), down = isFloor(level, { row: row + 1, col });
     const left = isFloor(level, { row, col: col - 1 }), next = isFloor(level, { row, col: col + 1 });

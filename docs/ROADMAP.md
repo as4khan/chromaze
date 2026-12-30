@@ -38,3 +38,11 @@ The existing TypeScript test and offline solver suites power the automated check
 ## Intended future workflow
 
 Use the configured roles within the scope and authorization of later tasks. CI and schedules are separate from the project role configuration.
+
+## Milestone 3.0 integration and verification
+
+- T01 complete. Verified an independent restore of all 63 unpublished milestone paths and the approved roadmap.
+- T02 complete. Integrated Connections onto main's workflow and retained its Restart confirmation and tests.
+- T03 to T05 complete. Gates use committed paint for closed-bar visibility, validation checks published stage order, and report writes reject aliased inputs.
+- T06 partially verified. TypeScript and control-flow lint passed, all 153 tests passed, and all 25 levels validated. iOS and Android Hermes exports passed. Strict mode flagged the same two near matches. Expo SDK 58 dependency alignment passes. The maintainer confirmed a physical-phone pass on one platform and approved release with the second platform pending.
+- T07 to T10 remain gated on T06. See the approved plan and the current [handoff](../HANDOFF.md).

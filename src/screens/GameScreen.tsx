@@ -5,7 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
 import { Button } from '../components/Button';
 import { MazeBoard } from '../components/MazeBoard';
-import { Direction, floorTiles, undo } from '../game/engine';
+import { Direction, floorTiles, key, undo } from '../game/engine';
 import { createMovement, finishMovement, initialTouch, Movement, recognizeDirection, requestMovement, resetMovement } from '../game/controls';
 import { levels, stageForLevel } from '../game/levels';
 import { fitBoardWidth } from '../components/paintGeometry';
@@ -67,6 +67,7 @@ export function GameScreen({ index, onHome, onComplete, onNext, appearance, pers
   const { game, active } = movement;
   const done = movement.phase === 'completing';
   const total = floorTiles(level).length;
+  const switches = level.switches ?? [], activated = switches.filter(item => game.painted.includes(key(item))).length;
   // Display committed paint plus reached centers only, never the entire planned path ahead of the ball.
   const count = new Set([...game.painted, ...(active?.path.slice(0, reached).map(p => `${p.row},${p.col}`) ?? [])]).size;
   const update = useCallback((next: Movement) => {
@@ -167,7 +168,9 @@ export function GameScreen({ index, onHome, onComplete, onNext, appearance, pers
       </View></GestureDetector>
       {done && <Completion appearance={appearance} availableHeight={area.height} moves={game.moves} optimalMoves={level.minimumMoves} personalBest={personalBest} previousBest={previousBest} final={index === levels.length - 1} onNext={onNext} onUndo={() => reset(true)} />}
     </View>
-    <Text style={styles.hint}>Flick to roll. Keep dragging to steer.</Text>
+    <Text style={styles.hint} accessibilityLiveRegion={switches.length ? 'polite' : undefined}
+      accessibilityLabel={switches.length ? 'Doors open after the slide. ' + switches.map(item => item.color + ' switch ' + (game.painted.includes(key(item)) ? 'active' : 'inactive')).join(', ') : undefined}>
+      {switches.length ? 'Paint switches. Doors open after the slide.\n' + activated + ' / ' + switches.length + ' switches active' : 'Flick to roll. Keep dragging to steer.'}</Text>
     <View style={styles.actions}><View style={{ flex: 1 }}><Button icon={icons.undo} label="Undo" secondary disabled={!!active || !game.history.length} onPress={() => reset(true)} /></View>
       <View style={{ flex: 1 }}><Button icon={icons.restart} label="Restart" secondary disabled={!!active} onPress={restart} /></View></View>
   </View>;

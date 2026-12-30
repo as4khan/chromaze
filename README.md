@@ -1,6 +1,6 @@
 # Chromaze
 
-An original sliding-ball painting puzzle for iOS and Android. Milestone 2.0 adds a 20-level campaign, level selection, and migrated local progression, still targeting **Expo SDK 58**.
+An original sliding-ball painting puzzle for iOS and Android. Milestone 3.0 adds five switch-and-door puzzles to the preserved 20-level campaign, still targeting **Expo SDK 58**.
 
 ## Run on your phone
 
@@ -21,9 +21,11 @@ Flick anywhere in the gameplay region and release, or keep your thumb down and d
 
 Each command slides to the next wall or floor boundary, at a configurable 50 ms per tile. During a slide, only the latest requested direction is buffered; it is attempted immediately after the current slide commits. A blocked direction is discarded without counting a move. Releasing your finger resets touch recognition, not the active slide or buffer. Undo, restart, completion, and leaving the level clear pending input.
 
-The start tile is already painted. The equipped ball’s matching paint follows the animated ball and each tile becomes painted as it is reached. Paint every floor tile to finish. Undo restores exactly one completed slide's position, paint, and move count, including slides made during a continuous drag. Restart restores the starting state. Undo and Restart are disabled during movement; Home safely cancels it. Completion unlocks the next level locally; finishing Level 20 returns to a replay state on Home. Choose level opens four scrollable stages with completed, unlocked, and locked mazes. Continue opens the first unfinished unlocked maze.
+The start tile is already painted. The equipped ball’s matching paint follows the animated ball and each tile becomes painted as it is reached. Paint every floor tile to finish. Undo restores exactly one completed slide's position, paint, and move count, including slides made during a continuous drag. Restart restores the starting state. Undo and Restart are disabled during movement; Home safely cancels it. Completion unlocks the next level locally; finishing Level 25 returns to a replay state on Home. Choose level opens five scrollable stages with completed, unlocked, and locked mazes. Continue opens the first unfinished unlocked maze.
 
-Individual completed levels, best moves, highest star ratings, unlocks, and the selected ball persist locally. Completed mazes can be replayed to improve a three-star rating based on the verified optimum; slower runs never reduce records. Home and Choose level display total stars out of 60. Old three-level saves migrate automatically: players who finished Level 3 continue at Level 4. Leaving a level or closing the app starts that level fresh. Undoing a completed level does not revoke an earned unlock.
+Individual completed levels, best moves, highest star ratings, unlocks, and the selected ball persist locally. Completed mazes can be replayed to improve a three-star rating based on the verified optimum; slower runs never reduce records. Home and Choose level display total stars out of 75. Old three-level saves migrate automatically: players who finished Level 3 continue at Level 4. Leaving a level or closing the app starts that level fresh. Undoing a completed level does not revoke an earned unlock.
+
+Levels 21–25 introduce paint switches and matching doors. Closed doors block movement. A painted switch opens its linked doors after the current slide commits; Undo and Restart restore their prior state. Previous 20-level finishers continue at Level 21 with all earned records preserved. See [docs/MECHANISMS.md](docs/MECHANISMS.md).
 
 ## Commands
 
@@ -70,7 +72,7 @@ No source, graphics, audio, or layouts from AMAZE!!! are used. Gameplay referenc
 
 ## Scope and next steps
 
-This is a native prototype, with no web target configured. It deliberately excludes ads, purchases, authentication, multiplayer, leaderboards, procedural generation, and advanced puzzle mechanics. The board fits both square and rectangular-row grids to the available width and height.
+This is a native prototype, with no web target configured. It deliberately excludes ads, purchases, authentication, multiplayer, leaderboards, procedural generation, and puzzle mechanics beyond the current paint switches and doors. The board fits both square and rectangular-row grids to the available width and height.
 
 Native visual appearance, real touch latency, refresh-rate performance, background/resume behavior, and persistence across actual phone launches require device verification. Automated tests and JavaScript/Hermes bundling do not replace those checks. The UI labels controls and progress for screen readers, but the spatial puzzle currently requires swipe input and is not fully accessible without vision.
 

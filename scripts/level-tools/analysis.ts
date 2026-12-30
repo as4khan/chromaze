@@ -5,7 +5,7 @@ import { CampaignLevel } from '../../src/game/stages/types';
 
 export type Analysis = {
   id: number | null; name: string; columns: number; rows: number; floorCount: number; optimalMoves: number | null;
-  estimatedDifficulty: string; status: 'valid' | 'invalid' | 'unsolvable' | 'state-limit'; errors: string[];
+  switchCount: number; doorCount: number; estimatedDifficulty: string; status: 'valid' | 'invalid' | 'unsolvable' | 'state-limit'; errors: string[];
 };
 export type Similarity = { kind: 'duplicate' | 'near'; similarity: number; changedCells: number };
 export type CampaignAnalysis = { levels: Analysis[]; errors: string[]; similar: (Similarity & { first: number; second: number })[] };
@@ -24,6 +24,7 @@ function layoutErrors(input: unknown, verifyMinimum: boolean): string[] {
     errors.push('Start must be an integer coordinate on a floor tile'); return errors;
   }
   const tiles = floorTiles(value as Level);
+  errors.push(...mechanismErrors(value as Level));
   if (tiles.length < 2) errors.push('A playable maze needs at least two floor tiles');
   // Walking connectivity is a cheap prerequisite; only the slide-and-paint solver proves solvability.
   const queue: Point[] = [value.start], seen = new Set([key(value.start)]);
@@ -32,6 +33,31 @@ function layoutErrors(input: unknown, verifyMinimum: boolean): string[] {
     if (isFloor(value as Level, point) && !seen.has(key(point))) { seen.add(key(point)); queue.push(point); }
   }
   if (seen.size !== tiles.length) errors.push('Floor tiles are disconnected from the start');
+  return errors;
+}
+
+/** Connections use unique color groups and floor footprints; reject invisible, overlapping, or orphaned mechanics. */
+function mechanismErrors(level: Level): string[] {
+  const errors: string[] = [], occupied = new Set<string>(), switchIds = new Set<string>(), doorIds = new Set<string>(), colors = new Set<string>();
+  if ((level.switches !== undefined && !Array.isArray(level.switches)) || (level.doors !== undefined && !Array.isArray(level.doors))) return ['switches and doors must be arrays'];
+  for (const [kind, items, ids] of [['switch', level.switches ?? [], switchIds], ['door', level.doors ?? [], doorIds]] as const) for (const item of items) {
+    if (!item || typeof item !== 'object') { errors.push('Invalid ' + kind); continue; }
+    if (typeof item.id !== 'string' || !item.id.trim() || ids.has(item.id)) errors.push('Invalid/duplicate ' + kind + ' ID');
+    ids.add(item.id);
+    if (!Number.isInteger(item.row) || !Number.isInteger(item.col) || !isFloor(level, item)) errors.push(kind + ' must occupy a floor tile');
+    if (occupied.has(key(item))) errors.push('Mechanisms cannot overlap'); occupied.add(key(item));
+    if (kind === 'switch') {
+      const color = (item as NonNullable<Level['switches']>[number]).color;
+      if (!['cyan', 'amber', 'purple', 'coral'].includes(color) || colors.has(color)) errors.push('Each switch needs a distinct supported color');
+      colors.add(color);
+    } else {
+      const door = item as NonNullable<Level['doors']>[number];
+      if (!['horizontal', 'vertical'].includes(door.orientation)) errors.push('Door orientation must be horizontal or vertical');
+      if (key(door) === key(level.start)) errors.push('A closed door cannot occupy the start');
+    }
+  }
+  for (const door of level.doors ?? []) if (door && !switchIds.has(door.switchId)) errors.push('Door references a missing switch');
+  for (const item of level.switches ?? []) if (item && !(level.doors ?? []).some(door => door?.switchId === item.id)) errors.push('Switch has no linked door');
   return errors;
 }
 
@@ -53,16 +79,17 @@ export function analyzeLevel(input: unknown, { verifyMinimum = true, solverLimit
   if (!Number.isSafeInteger(solverLimit) || solverLimit < 1) throw new Error('Solver limit must be a positive integer');
   const errors = layoutErrors(input, verifyMinimum), value = input as CampaignLevel | null;
   const result: Analysis = { id: Number.isSafeInteger(value?.id) ? value!.id : null, name: typeof value?.name === 'string' ? value.name : 'Invalid level',
-    columns: 0, rows: 0, floorCount: 0, optimalMoves: null, estimatedDifficulty: 'Unrated', status: 'invalid', errors };
+    columns: 0, rows: 0, floorCount: 0, switchCount: 0, doorCount: 0, optimalMoves: null, estimatedDifficulty: 'Unrated', status: 'invalid', errors };
   if (errors.length) return result;
   const level = value!;
   result.columns = level.grid[0]!.length; result.rows = level.grid.length; result.floorCount = floorTiles(level).length;
+  result.switchCount = level.switches?.length ?? 0; result.doorCount = level.doors?.length ?? 0;
   try {
     const solution = solve(level, solverLimit);
     if (!solution) { result.status = 'unsolvable'; result.errors.push('No full-paint slide solution exists'); return result; }
     let game = initialGame(level);
     for (const direction of solution) {
-      const path = slide(level, game.position, direction);
+      const path = slide(level, game.position, direction, game.painted);
       if (!path.length) throw new Error('Solver replay contained a blocked move');
       game = commitSlide(game, path);
     }
@@ -107,10 +134,13 @@ export function compareLayouts(first: Level, second: Level): Similarity | null {
   return best;
 }
 
-/** Analyze every row and pair; accumulate failures so one bad draft does not hide the next. */
-export function analyzeCampaign(inputs: readonly unknown[], solverLimit = 300000): CampaignAnalysis {
+/** Analyze every row and pair. The published prefix follows stage order; draft order is arbitrary. */
+export function analyzeCampaign(inputs: readonly unknown[], solverLimit = 300000, publishedCount = 0): CampaignAnalysis {
   const levels = inputs.map(input => analyzeLevel(input, { solverLimit }));
   const errors = levels.flatMap((level, index) => level.errors.map(error => 'Level ' + (level.id ?? 'at row ' + (index + 1)) + ': ' + error));
+  if (levels.slice(0, publishedCount).some(({ id }, index) => id !== index + 1)) {
+    errors.push('Published level IDs must follow stage order consecutively from 1');
+  }
   const ids = levels.map(level => level.id).filter((id): id is number => id !== null).sort((a, b) => a - b);
   if (!inputs.length || ids.some((id, index) => id !== index + 1)) errors.push('Campaign IDs must be unique and consecutive from 1; never renumber published levels');
   const similar: CampaignAnalysis['similar'] = [];
@@ -130,9 +160,9 @@ export function analyzeCampaign(inputs: readonly unknown[], solverLimit = 300000
 export function markdownReport(report: CampaignAnalysis): string {
   const safe = (text: string) => text.replace(/\|/g, '\\|').replace(/[\r\n]/g, ' ');
   const rows = report.levels.map(level => '| ' + [level.id ?? '?', safe(level.name), level.columns + ' × ' + level.rows, level.floorCount,
-    level.optimalMoves ?? 'Unknown', level.estimatedDifficulty, level.status].join(' | ') + ' |');
-  return ['# Chromaze level analysis', '', '| ID | Name | Grid | Floor | Optimal moves | Estimated difficulty | Status |',
-    '| --- | --- | --- | --- | --- | --- | --- |', ...rows, '', 'Difficulty is a move-count estimate: Beginner ≤13, Intermediate ≤18, Advanced ≤22, Expert >22. Playtesting is still required.',
+    level.switchCount, level.doorCount, level.optimalMoves ?? 'Unknown', level.estimatedDifficulty, level.status].join(' | ') + ' |');
+  return ['# Chromaze level analysis', '', '| ID | Name | Grid | Floor | Switches | Doors | Optimal moves | Estimated difficulty | Status |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...rows, '', 'Difficulty is a move-count estimate: Beginner ≤13, Intermediate ≤18, Advanced ≤22, Expert >22. Playtesting is still required.',
     '', '## Validation errors', '', ...(report.errors.length ? report.errors.map(error => '- ' + safe(error)) : ['None.']),
     '', '## Layout similarity', '', ...(report.similar.length ? report.similar.map(pair => '- Levels ' + pair.first + ' / ' + pair.second + ': ' + pair.kind + ', ' + (pair.similarity * 100).toFixed(1) + '% floor overlap, ' + pair.changedCells + ' changed cells.') : ['No exact or ≥90% near matches.']),
     '', 'Comparison ignores start position and all-wall outer padding, and checks rotations/reflections at equal normalized dimensions. Near matches need design review; scaled or reshaped copies can escape this heuristic.', ''].join('\n');

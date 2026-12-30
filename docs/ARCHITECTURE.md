@@ -20,7 +20,7 @@ Source-derived baseline for the native iOS/Android prototype. See [README](../RE
 
 ## Mechanics and movement contract
 
-- `.` is floor; walls and missing cells stop travel. A command computes the entire cardinal path to the next obstacle. Blocked commands do not count as moves. The start tile is painted.
+- `.` is floor; walls and missing cells stop travel. A command computes the entire cardinal path to the next obstacle. Blocked commands do not count as moves. The start tile is painted. Connections doors block movement until the linked switch is painted in a committed snapshot. Undo and Restart restore doors from that same snapshot.
 - Flicks and continuous dragging coexist. Recognition uses 14-point initial travel, 18-point turns, 22-point reversals, and a 1.25 dominant-axis ratio. Continuing straight updates the touch anchor without another command.
 - During movement, the latest direction replaces the single pending command. At completion, the matching slide ID commits one immutable snapshot and attempts that pending command from the stopping tile. Stale/duplicate callbacks cannot commit again.
 - Releasing resets touch recognition without cancelling accepted movement or its pending direction. Undo/Restart disable during travel; resets and leaving clear active/pending state. Restart asks for confirmation after a committed move. Undo restores one completed slide's position, paint, and moves. Completion waits for the final commit and discards pending input.
@@ -33,7 +33,7 @@ Permanent paint and the next motion geometry publish atomically. Both active and
 
 ## Campaign and persistence contract
 
-The campaign contains 20 levels in four stages, with stable one-based consecutive IDs; UI indices are zero-based. The first three original layouts are retained. Solver-verified minima feed ratings without runtime solving. Three stars allow optimum + max(1, floor(optimum * 0.2)); two allow optimum + max(3, ceil(optimum * 0.5)); every valid finish earns at least one.
+The campaign contains 25 levels in five stages, with stable one-based consecutive IDs; UI indices are zero-based. The first three original layouts are retained. Solver-verified minima feed ratings without runtime solving. Three stars allow optimum + max(1, floor(optimum * 0.2)); two allow optimum + max(3, ceil(optimum * 0.5)); every valid finish earns at least one.
 
 Progress uses `@chromaze/progression/v1` with a version-3 payload. Parsing migrates legacy data in memory; completion writes re-read and merge stored achievements. App serializes progression writes and merges late results so replay and delayed saves cannot reduce achievements. Storage read failures prevent overwrite. Cosmetic selection uses the separate `@chromaze/appearance/v1` key. Current position and Undo history are not persisted.
 

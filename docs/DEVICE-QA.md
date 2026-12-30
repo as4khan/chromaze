@@ -13,4 +13,6 @@ These checks require Expo Go on an iPhone and Android phone. They have not yet b
 9. Test a small phone and tablet, large text settings, and background/resume halfway through a slide. No cropped board, stuck input, unexpected reset, or accidental navigation. Verify Home and the title do not overlap; this checkout has no settings gear, so existing controls are preserved.
 10. Check smooth motion on 60 Hz and 120 Hz iPhones. Film repeated buffered turns if possible: look for pauses, backward jumps, paint flashes, and a reset in the ball highlight. The next slide still requires a JS completion/state handoff, whose latency needs real-device measurement. Adjust `MS_PER_TILE` only after playing; do not replace linear multi-tile travel with per-cell easing.
 
+11. On Level 21, buffer a second right slide before the first commits. Verify the bar clears before the ball crosses and the opening adds no pause. Repeat after Undo, after confirmed Restart, and with Reduce Motion enabled. Check multi-door links, mechanism readability and announcements, and an old 20-level save continuing at 21 with its records intact. Finish Level 25 and relaunch to confirm records persist.
+
 Before the next milestone: capture iOS/Android screenshots, tune tactile feedback and difficulty on devices, and add native gesture/animation integration coverage.

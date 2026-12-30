@@ -83,9 +83,19 @@ test('a migrated prototype finisher enters Level 4 and ball selection remains re
   home.onCustomize(); app.screen('BallSelectionScreen').onBack();
   app.screen('HomeScreen').onPlay(3); assert.equal(app.screen('GameScreen').index, 3);
 });
-test('completing Level 20 returns Home with the campaign marked complete', async () => {
+test('completing Level 20 opens the new stage while retaining previous achievements', async () => {
   const initial = progression.parseProgress(JSON.stringify({ version: 2, unlocked: 20, completed: Array.from({ length: 19 }, (_, i) => i + 1) }), 20);
   const app = await appFixture(initial); app.screen('HomeScreen').onPlay(19);
   const last = app.screen('GameScreen'); last.onComplete(19, 33); await app.flush(); last.onNext();
-  const home = app.screen('HomeScreen'); assert.equal(home.progress.finished, true); assert.equal(home.progress.completed.length, 20);
+  assert.equal(app.screen('GameScreen').index, 20);
+  app.screen('GameScreen').onHome();
+  const home = app.screen('HomeScreen'); assert.equal(home.progress.finished, false); assert.equal(home.progress.completed.length, 20);
+});
+
+test('completing Level 25 returns Home with all 75 stars available', async () => {
+  const initial = progression.parseProgress(JSON.stringify({ version: 3, unlocked: 25, completed: Array.from({ length: 24 }, (_, i) => i + 1) }), 25);
+  const app = await appFixture(initial); app.screen('HomeScreen').onPlay(24);
+  const last = app.screen('GameScreen'); last.onComplete(24, levels[24]!.minimumMoves); await app.flush(); last.onNext();
+  const home = app.screen('HomeScreen'); assert.equal(home.progress.finished, true); assert.equal(home.progress.completed.length, 25);
+  assert.equal(home.progress.records[25].stars, 3);
 });

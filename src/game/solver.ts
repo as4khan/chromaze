@@ -14,13 +14,16 @@ export function solve(level: Level, limit = 300000): Direction[] | null {
   const bit = (p: {row:number; col:number}) => 1n << BigInt(indices.get(key(p))!);
   const target = (1n << BigInt(tiles.length)) - 1n;
   const queue = [{ position: level.start, mask: bit(level.start), moves: [] as Direction[] }];
+  // Door state is fully determined by the committed paint mask; it needs no independent search dimension.
+  const switchBits = (level.switches ?? []).map(item => ({ point: key(item), bit: bit(item) }));
   const seen = new Set<string>();
   for (let i = 0; i < queue.length; i++) {
     if (i >= limit) throw new Error(`Solver exceeded ${limit} states`);
     const current = queue[i]!;
     if (current.mask === target) return current.moves;
+    const paintedSwitches = switchBits.filter(item => (current.mask & item.bit) !== 0n).map(item => item.point);
     for (const direction of directions) {
-      const path = slide(level, current.position, direction);
+      const path = slide(level, current.position, direction, paintedSwitches);
       const position = path.at(-1);
       if (!position) continue;
       const mask = path.reduce((m, p) => m | bit(p), current.mask);

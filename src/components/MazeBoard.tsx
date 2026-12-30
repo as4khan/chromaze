@@ -2,7 +2,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo } from 'react';
 import { Canvas, Circle, Group, Image, Line, LinearGradient, Path, RadialGradient, RoundedRect, Skia, SkPath, useImage, vec } from '@shopify/react-native-skia';
 import { cancelAnimation, Easing, runOnJS, runOnUI, SharedValue, useAnimatedReaction, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Game, Level, animationPlan, reachedTiles } from '../game/engine';
+import { Game, Level, animationPlan, reachedTiles, doorIsOpen } from '../game/engine';
 import { theme } from '../theme';
 
 import { ActiveSlide } from '../game/controls';
@@ -10,6 +10,7 @@ import { committedPaint, floorOutline, movingWake, paintRibbon } from './paintGe
 import { BALL_ART, BallAppearance } from '../appearance';
 import { ballImages } from '../assets';
 import { Splatter } from './Splatter';
+import { Mechanisms } from './Mechanisms';
 type Props = { appearance: BallAppearance; effects?: boolean; level: Level; game: Game; size: number; active: ActiveSlide | null;
   onReached: (id: number, count: number) => void; onFinish: (id: number) => void };
 /** Geometry uses grid coordinates; id 0 is idle and offset preserves the rolling highlight phase. */
@@ -40,6 +41,11 @@ export const MazeBoard = memo(function MazeBoard({ level, game, size, active, on
   const cell = size / columns;
   // Static paths rebuild only for layout/paint snapshots, never for progress-label updates.
   const floor = useMemo(() => Skia.Path.MakeFromSVGString(floorOutline(level, cell))!, [level, cell]);
+  // Particles cannot spray through a closed door; paint itself is constrained by the collision-verified slide.
+  const accessibleFloor = useMemo(() => {
+    const closed = level.doors?.filter(door => !doorIsOpen(level, door, game.painted)) ?? [];
+    return closed.length ? Skia.Path.MakeFromSVGString(floorOutline(level, cell, closed))! : undefined;
+  }, [level, game.painted, cell]);
   // Grid-space snapshots can be published with motion atomically without restarting on a resize.
   const permanent = useMemo(() => Skia.Path.MakeFromSVGString(committedPaint(level, game.painted, 1))!, [level, game.painted]);
   const paintSnapshot = useSharedValue<SkPath>(permanent);
@@ -96,9 +102,10 @@ export const MazeBoard = memo(function MazeBoard({ level, game, size, active, on
         {/* Cosmetic wake shares the movement clock and floor clip; it never changes painted coverage. */}
         {effects && <WetTrail motion={motion} progress={progress} appearance={appearance} />}
       </Group>
-      {effects && <Splatter motion={motion} progress={progress} activeId={activeId} historyLength={game.history.length}
-        cell={cell} appearance={appearance} width={size} height={rows * cell} />}
+      {effects && <Group clip={accessibleFloor}><Splatter motion={motion} progress={progress} activeId={activeId} historyLength={game.history.length}
+        cell={cell} appearance={appearance} width={size} height={rows * cell} /></Group>}
     </Group>
+    {!!level.switches?.length && <Mechanisms level={level} painted={game.painted} cell={cell} />}
     <Group transform={transform}>
       {/* Decode the supplied padded PNG once, then move it with the same UI-thread transform as the ball. */}
       {image ? <Image image={image} fit="fill" x={-BALL_ART.centerX / BALL_ART.radius * cell * 0.32}

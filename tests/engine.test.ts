@@ -82,7 +82,7 @@ for (const level of levels) test(`level ${level.id} solver produces a fully pain
   assert.ok(solution, 'must be solvable');
   let state = initialGame(level);
   for (const direction of solution) {
-    const path = slide(level, state.position, direction);
+    const path = slide(level, state.position, direction, state.painted);
     assert.ok(path.length);
     assert.deepEqual(animationPlan(state.position, path).destination, path.at(-1));
     for (const tile of path) assert.equal(level.grid[tile.row]?.[tile.col], '.');

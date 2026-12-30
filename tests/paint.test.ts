@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { appearances, ballAppearance, BallAppearance } from '../src/appearance';
 import { Droplet, dropletOpacity, makeDroplet } from '../src/components/splatterModel';
 import { committedPaint, floorOutline, movingWake, paintRibbon } from '../src/components/paintGeometry';
-import { commitSlide, complete, floorTiles, initialGame, Level, reachedTiles, slide, undo } from '../src/game/engine';
+import { commitSlide, complete, doorIsOpen, floorTiles, initialGame, Level, reachedTiles, slide, undo } from '../src/game/engine';
 import { createMovement, finishMovement, requestMovement, resetMovement } from '../src/game/controls';
 import { levels } from '../src/game/levels';
 import { solve } from '../src/game/solver';
@@ -40,6 +40,11 @@ async function raster(level: Level, state: State, progress = 0, cell = 17.3, flo
   else {
     canvas.clipPath(floor, ck.ClipOp.Intersect, true); canvas.save(); canvas.scale(cell, cell);
     canvas.drawPath(path, paint);
+    const closed = (level.doors ?? []).filter(door => !doorIsOpen(level, door, state.game.painted));
+    if (closed.length) {
+      const particleFloor = ck.Path.MakeFromSVGString(floorOutline(level, 1, closed))!;
+      canvas.clipPath(particleFloor, ck.ClipOp.Intersect, true); particleFloor.delete();
+    }
     if (splashes) for (const d of splashes.drops) {
       const t = Math.max(0, Math.min(1, (splashes.now - d.born) / d.life));
       paint.setAlphaf(dropletOpacity(d, splashes.now));
@@ -215,4 +220,20 @@ test('wet wake follows behind the ball in every direction and vanishes at both h
     assert.equal(movingWake(0, 0, row!, col!, 0.5).opacity, 0.55);
   }
   assert.equal(movingWake(0, 0, 0, 0, 0.5).opacity, 0);
+});
+
+test('paint cannot jump through a closed door and cosmetic splatter is masked until it opens', async () => {
+  const level = levels[20]!, initial = createMovement(level), door = level.doors![0]!;
+  const cell = 24, x = Math.floor((door.col + 0.5) * cell), y = Math.floor((door.row + 0.5) * cell);
+  const drop: Droplet = { born: 0, life: 240, x: door.col + 0.5, y: door.row + 0.5, radius: 0.3, aspect: 1, alpha: 1, vx: 0, vy: 0 };
+  const moving = requestMovement(level, initial, 'right');
+  for (const progress of [0, 0.25, 0.5, 1]) {
+    const frame = await raster(level, moving, progress, cell, false, ballAppearance('coral'), { drops: [drop], now: 20 });
+    assert.equal(frame.pixels[(y * frame.width + x) * 4 + 3], 0);
+  }
+  const opened = finishMovement(level, moving, moving.active!.id);
+  assert.ok(!opened.game.painted.includes(door.row + ',' + door.col));
+  const frame = await raster(level, opened, 0, cell, false, ballAppearance('coral'), { drops: [drop], now: 20 });
+  assert.ok(frame.pixels[(y * frame.width + x) * 4 + 3]! > 0);
+  assert.equal(opened.game.painted.length, moving.active!.path.length + 1);
 });
