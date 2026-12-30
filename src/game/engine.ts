@@ -2,7 +2,11 @@
 /** Zero-based tile coordinates; the renderer converts tile centers to pixels. */
 export type Point = Readonly<{ row: number; col: number }>;
 export type Direction = 'up' | 'down' | 'left' | 'right';
-export type Level = Readonly<{ id: number; name: string; grid: readonly string[]; start: Point }>;
+export type MechanismColor = 'cyan' | 'amber' | 'purple' | 'coral';
+export type PaintSwitch = Point & Readonly<{ id: string; color: MechanismColor }>;
+export type Door = Point & Readonly<{ id: string; switchId: string; orientation: 'horizontal' | 'vertical' }>;
+export type Level = Readonly<{ id: number; name: string; grid: readonly string[]; start: Point;
+  switches?: readonly PaintSwitch[]; doors?: readonly Door[] }>;
 /** One committed stopping state; history is kept separately to avoid recursive snapshots. */
 export type Snapshot = Readonly<{ position: Point; painted: readonly string[]; moves: number }>;
 export type Game = Snapshot & Readonly<{ history: readonly Snapshot[] }>;
@@ -17,6 +21,15 @@ const vectors: Record<Direction, Point> = {
 export const key = (p: Point) => `${p.row},${p.col}`;
 /** Missing rows/cells and board boundaries are obstacles, just like explicit walls. */
 export const isFloor = (level: Level, p: Point) => level.grid[p.row]?.[p.col] === '.';
+/** Activation is derived from committed paint, so Undo restores doors with the existing paint snapshot. */
+export function doorIsOpen(level: Level, door: Door, painted: readonly string[]): boolean {
+  const linked = level.switches?.find(item => item.id === door.switchId);
+  return !!linked && painted.includes(key(linked));
+}
+/** Structural floor includes closed doors in the objective; traversal uses the current committed door state. */
+export function canTraverse(level: Level, point: Point, painted: readonly string[]): boolean {
+  return isFloor(level, point) && !level.doors?.some(door => door.row === point.row && door.col === point.col && !doorIsOpen(level, door, painted));
+}
 /** Returns paintable coordinates in row order; walls never contribute to progress. */
 export function floorTiles(level: Level): Point[] {
   return level.grid.flatMap((row, r) => [...row].flatMap((tile, c) => tile === '.' ? [{ row: r, col: c }] : []));
@@ -27,11 +40,12 @@ export function floorTiles(level: Level): Point[] {
  * @param direction Requested cardinal direction.
  * @returns Traversed tiles in order, including the last reachable tile; empty when blocked.
  */
-export function slide(level: Level, from: Point, direction: Direction): readonly Point[] {
+export function slide(level: Level, from: Point, direction: Direction, painted: readonly string[] = [key(level.start)]): readonly Point[] {
   const path: Point[] = [];
   const delta = vectors[direction];
   let next = { row: from.row + delta.row, col: from.col + delta.col };
-  while (isFloor(level, next)) {
+  // Do not add traversed paint here: switches resolve only when this entire slide commits.
+  while (canTraverse(level, next, painted)) {
     path.push(next);
     next = { row: next.row + delta.row, col: next.col + delta.col };
   }

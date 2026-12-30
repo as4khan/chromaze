@@ -30,15 +30,15 @@ Create a plain-text rectangular grid using . for floor, # for walls, and exactly
 Save it as level-drafts/maze.txt (create the folder first), then run:
 
 ```powershell
-npm.cmd run levels:author -- --input level-drafts/maze.txt --id 21 --name "First draft" --focus "Read a simple wall stop." --output level-drafts/level-021.json
-npm.cmd run levels:validate -- --input level-drafts/level-021.json
+npm.cmd run levels:author -- --input level-drafts/maze.txt --id 26 --name "First draft" --focus "Read a simple wall stop." --output level-drafts/level-026.json
+npm.cmd run levels:validate -- --input level-drafts/level-026.json
 ```
 
 Authoring validates geometry/connectivity, solves and replays the puzzle, checks against published layouts, and writes a complete JSON object with the exact minimumMoves. Omit --output to print JSON. An existing output file or published ID is rejected; choose a new path for a revision. Exact duplicates and unsolved/state-limited drafts are not written. Near matches warn on stderr and can be rejected with --strict. A draft is not automatically added to gameplay.
 
 ## Organize and publish
 
-The original four data files in src/game/stages/ remain unchanged. src/game/stages/index.ts is the ordered world/stage manifest. For another pack, create a focused file exporting a readonly CampaignLevel array (usually 5–10 puzzles); place verified draft objects there, then register a Stage entry in the manifest. Stage IDs must be unique stable strings, and name/description must be nonempty. Keep catalog order and level IDs consecutive from 1. Never renumber, reorder, or change published puzzles: saves and personal records use their stable IDs. Run validation before publication and rerun tests after increasing campaign size; existing campaign-specific tests currently assert 20 levels and 60 stars and must be updated deliberately when expanding those targets.
+The original four data files in src/game/stages/ remain unchanged. src/game/stages/index.ts is the ordered world/stage manifest. For another pack, create a focused file exporting a readonly CampaignLevel array (usually 5–10 puzzles); place verified draft objects there, then register a Stage entry in the manifest. Stage IDs must be unique stable strings, and name/description must be nonempty. Keep catalog order and level IDs consecutive from 1. Never renumber, reorder, or change published puzzles: saves and personal records use their stable IDs. Run validation before publication and rerun tests after increasing campaign size; existing campaign-specific tests currently assert 25 levels and 75 stars and must be updated deliberately when expanding those targets.
 
 The production src/game/levels.ts facade exports the same levels, stages, and stageForLevel imports as before, plus catalog. src/game/catalog.ts accepts plain serializable Stage[] data and exposes levels/stages, getLevel(id), and stageForLevel(id). Lookup maps avoid scanning every stage during play. The factory rejects ID gaps/reordering and duplicate/empty stage IDs. This is a synchronous data boundary, not a network client. A future Supabase adapter can fetch and validate stage data, order it explicitly, and pass it to createLevelCatalog before navigation starts; no database, credentials, async navigation, or speculative cache is implemented now. Untrusted remote JSON will still need runtime validation at that adapter boundary.
 
@@ -51,3 +51,7 @@ The production src/game/levels.ts facade exports the same levels, stages, and st
 - Near detection uses floor Dice overlap (2 × overlapping floor / total floor in both layouts), at least 90% after transformation. It avoids artificial similarity from matching walls. Pairs show the overlap score and changed-cell count. Only equal trimmed dimensions are compared; scaled/distorted copies can escape detection, and high overlap may still produce meaningfully different movement. Treat warnings as design-review prompts.
 
 See [LEVEL-ANALYSIS.md](LEVEL-ANALYSIS.md) for the current generated report. Playtest candidate routes, texture readability, ball movement and paint on dense boards before publishing; automated geometry and shortest-route checks do not replace that judgment.
+
+## Mechanism drafts
+
+Add --mechanisms links.json when authoring an ASCII grid to supply optional switches/doors arrays. The tool validates IDs, colors, floor placements, orientation, and links before searching with dynamic door collision. Reports include switch/door counts; the same floor layout still counts as a duplicate even when mechanism placement changes. See [MECHANISMS.md](MECHANISMS.md) for the schema and a runnable example.

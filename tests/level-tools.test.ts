@@ -1,7 +1,7 @@
 /** Offline authoring safety, solver outcomes, transformed duplicates, and stable catalog lookups. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, linkSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { analyzeLevel, analyzeCampaign, compareLayouts, parseAscii, markdownRepo
 import { createLevelCatalog } from '../src/game/catalog';
 import { levels, stages, catalog } from '../src/game/levels';
 
-const line = { id: 21, name: 'A new line', focus: 'Read a simple wall stop.', grid: ['...'], start: { row: 0, col: 0 }, minimumMoves: 1 };
+const line = { id: 26, name: 'A new line', focus: 'Read a simple wall stop.', grid: ['...'], start: { row: 0, col: 0 }, minimumMoves: 1 };
 test('ASCII authoring preserves rectangular geometry and validates exactly one start', () => {
   assert.deepEqual(parseAscii('@..#\r\n##..\r\n'), { grid: ['...#', '##..'], start: { row: 0, col: 0 } });
   for (const input of ['', '...', '@@.', '@x.', '@..\n..', '@ .']) {
@@ -53,15 +53,23 @@ test('near duplicates use floor overlap rather than counting matching walls', ()
   assert.equal(compareLayouts(ring, { ...line, grid: ['....', '....', '....', '....'] }), null);
 });
 test('campaign analysis aggregates all errors and emits a report without changing production data', () => {
-  const report = analyzeCampaign(levels); assert.equal(report.levels.length, 20); assert.deepEqual(report.errors, []);
+  const report = analyzeCampaign(levels); assert.equal(report.levels.length, 25); assert.deepEqual(report.errors, []);
   assert.ok(report.levels.every(row => row.status === 'valid' && row.optimalMoves !== null));
   const markdown = markdownReport(report); assert.match(markdown, /Floor/); assert.match(markdown, /Optimal/); assert.match(markdown, /Estimated/);
   const broken = analyzeCampaign([levels[0], { ...line, id: 1 }, { ...line, id: 4, grid: ['.#.'] }]);
   assert.ok(broken.errors.some(message => /ID/.test(message))); assert.ok(broken.levels.some(row => row.status === 'invalid'));
 });
+test('campaign validation preserves published order and accepts an unordered draft suffix', () => {
+  const published = [levels[1]!, levels[0]!];
+  assert.throws(() => createLevelCatalog([{ ...stages[0]!, levels: published }]), /stage order/);
+  assert.ok(analyzeCampaign(published, undefined, published.length).errors.some(error => /stage order/.test(error)));
+
+  const draft = { ...line, id: 3 };
+  assert.deepEqual(analyzeCampaign([levels[0], draft, levels[1]], undefined, 1).errors, []);
+});
 test('catalog interface preserves stable one-based IDs and can index hundreds of stage entries', () => {
   assert.equal(catalog.getLevel(1), levels[0]); assert.equal(catalog.stageForLevel(20)?.name, 'Expert');
-  assert.equal(catalog.getLevel(0), undefined); assert.equal(catalog.getLevel(21), undefined);
+  assert.equal(catalog.getLevel(0), undefined); assert.equal(catalog.getLevel(26), undefined);
   const source = Array.from({ length: 25 }, (_, group) => ({ id: 'world-' + group, name: 'World ' + group, description: 'Five authored puzzles.',
     levels: Array.from({ length: 5 }, (_, i) => ({ ...line, id: group * 5 + i + 1 })) }));
   const expanded = createLevelCatalog(source); assert.equal(expanded.levels.length, 125); assert.equal(expanded.getLevel(125)?.id, 125);
@@ -75,16 +83,37 @@ test('CLI authors verified JSON safely, validates candidates, and returns failur
   const run = (args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', 'scripts/levels.ts', ...args], { encoding: 'utf8', timeout: 30000 });
   try {
     writeFileSync(input, '@..');
-    const args = ['author', '--input', input, '--output', output, '--id', '21', '--name', 'A new line', '--focus', 'Read a simple wall stop.'];
+    const args = ['author', '--input', input, '--output', output, '--id', '26', '--name', 'A new line', '--focus', 'Read a simple wall stop.'];
     const authored = run(args); assert.equal(authored.status, 0, authored.stderr);
     const saved = readFileSync(output, 'utf8'); assert.deepEqual(JSON.parse(saved), line);
     assert.notEqual(run(args).status, 0); assert.equal(readFileSync(output, 'utf8'), saved);
     assert.equal(run(['validate', '--input', output]).status, 0);
+    const alias = join(folder, 'level-link.json');
+    linkSync(output, alias);
+    for (const target of [alias, join(folder, 'LEVEL.JSON')].filter(existsSync)) {
+      const result = run(['validate', '--input', output, '--output', target]);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Input and output must be different files/);
+      assert.equal(readFileSync(output, 'utf8'), saved);
+    }
+    const report = join(folder, 'report.md');
+    writeFileSync(report, 'previous report');
+    const refreshed = run(['report', '--input', output, '--output', report]);
+    assert.equal(refreshed.status, 0, refreshed.stderr);
+    assert.match(readFileSync(report, 'utf8'), /^# Chromaze/);
+    assert.equal(readFileSync(output, 'utf8'), saved);
     const strict = run(['validate', '--strict', '--json']); assert.notEqual(strict.status, 0);
     assert.ok(JSON.parse(strict.stdout).similar.some((pair: { kind: string }) => pair.kind === 'near'));
-    writeFileSync(output, JSON.stringify({ ...levels[0], id: 21 })); assert.notEqual(run(['validate', '--input', output]).status, 0);
+    writeFileSync(output, JSON.stringify({ ...levels[0], id: 26 })); assert.notEqual(run(['validate', '--input', output]).status, 0);
     writeFileSync(output, JSON.stringify({ ...line, minimumMoves: 4 })); assert.notEqual(run(['validate', '--input', output]).status, 0);
-    writeFileSync(input, '@..\n...\n...'); assert.notEqual(run(['author', '--input', input, '--id', '22', '--name', 'Impossible', '--focus', 'Try the center.']).status, 0);
+    writeFileSync(input, '@..\n...\n...'); assert.notEqual(run(['author', '--input', input, '--id', '27', '--name', 'Impossible', '--focus', 'Try the center.']).status, 0);
+    const links = join(folder, 'links.json'), gated = join(folder, 'gated.json');
+    writeFileSync(input, '@....');
+    writeFileSync(links, JSON.stringify({ switches: [{ id: 'a', color: 'cyan', row: 0, col: 1 }],
+      doors: [{ id: 'gate', switchId: 'a', orientation: 'vertical', row: 0, col: 3 }] }));
+    const linked = run(['author', '--input', input, '--mechanisms', links, '--id', '26', '--name', 'Linked draft', '--focus', 'Stop to open.', '--output', gated]);
+    assert.equal(linked.status, 0, linked.stderr); assert.equal(JSON.parse(readFileSync(gated, 'utf8')).minimumMoves, 2);
+    assert.equal(run(['validate', '--input', gated]).status, 0);
     assert.notEqual(run(['validate', '--unexpected']).status, 0);
     assert.notEqual(run(['validate', '--limit', '0']).status, 0);
   } finally { rmSync(folder, { recursive: true, force: true }); }

@@ -4,7 +4,7 @@ Home uses native Space Grotesk lettering, the transparent brand symbol, an uprig
 
 Action glyphs are decorative beside accessible text labels. The HUD uses the existing palette and progress values. Completion uses one short transform/opacity reveal that respects system reduced motion; its actions scroll when space is tight. The ball stays in Skia and uses the supplied equipped-ball PNG, with catalog shading as a decode fallback. Paint uses one opaque ribbon clipped to the shared floor silhouette. The ribbon follows the ball's animation progress and matches committed coverage; tile fades and wet-paint sheen were removed to prevent commit flashes. Paint coverage uses the movement clock with no per-frame React update; droplets have a separate cosmetic fade clock.
 
-Expo haptics is the only new dependency, selected by Expo for SDK 57. Each accepted slide completion emits a light stop tick, or a success notification on level completion. Unsupported/disabled hardware is allowed to stay silent. Feedback is not awaited by movement or persistence, and stale callbacks do not emit it.
+This visual-kit milestone originally added Expo haptics under SDK 57. Current setup uses SDK 58. Each accepted slide completion emits a light stop tick, or a success notification on level completion. Unsupported/disabled hardware is allowed to stay silent. Feedback is not awaited by movement or persistence, and stale callbacks do not emit it.
 
 ## Device verification
 

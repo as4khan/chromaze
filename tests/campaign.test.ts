@@ -11,9 +11,9 @@ import { canPlayLevel, completeLevel, continueIndex, emptyProgress, levelStatus,
 import * as model from '../src/game/progression';
 import { fitBoardWidth } from '../src/components/paintGeometry';
 
-test('20 original layouts form four ordered difficulty stages with stable IDs', () => {
-  assert.equal(levels.length, 20); assert.deepEqual(levels.map(l => l.id), Array.from({ length: 20 }, (_, i) => i + 1));
-  assert.deepEqual(stages.map(s => s.name), ['Beginner', 'Intermediate', 'Advanced', 'Expert']);
+test('25 layouts preserve the original four stages and add five connection lessons', () => {
+  assert.equal(levels.length, 25); assert.deepEqual(levels.map(l => l.id), Array.from({ length: 25 }, (_, i) => i + 1));
+  assert.deepEqual(stages.map(s => s.name), ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Connections']);
   assert.ok(stages.every(s => s.levels.length === 5));
   const signatures = new Set<string>();
   for (const level of levels) {
@@ -35,14 +35,14 @@ test('the original three levels retain exactly their layouts, names, starts, and
     { id: 3, name: 'The quiet labyrinth', start: { row: 0, col: 0 }, grid: ['.......','.#.###.','.#...#.','.#.#.#.','.#...#.','.###.#.','.....#.'] },
   ]);
 });
-test('every stored minimum is an exact shortest legal full-paint solution and difficulty never steps backwards', () => {
+test('every minimum replays exactly and the original campaign difficulty remains ordered', () => {
   let previous = 0;
   for (const level of levels) {
     const moves = solve(level); assert.ok(moves, 'Unsolvable: ' + level.id);
     assert.equal(moves.length, level.minimumMoves, 'Stale minimum: ' + level.id);
-    assert.ok(moves.length >= previous); previous = moves.length;
+    if (level.id <= 20) assert.ok(moves.length >= previous); previous = moves.length;
     let game = initialGame(level);
-    for (const direction of moves) { const path = slide(level, game.position, direction); assert.ok(path.length); game = commitSlide(game, path); }
+    for (const direction of moves) { const path = slide(level, game.position, direction, game.painted); assert.ok(path.length); game = commitSlide(game, path); }
     assert.ok(complete(level, game));
   }
   const means = stages.map(s => s.levels.reduce((sum, l) => sum + l.minimumMoves, 0) / 5);

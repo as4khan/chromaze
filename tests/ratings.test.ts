@@ -66,10 +66,10 @@ test('recovering storage and late queued saves retain the lowest moves and highe
   const merged = mergeProgress(historic, newer, 20);
   assert.deepEqual(merged.records[1], { bestMoves: 5, stars: 3 });
 });
-test('the complete campaign awards at most sixty stars and replays cannot lower the total', () => {
+test('the complete campaign awards at most seventy-five stars and replays cannot lower the total', () => {
   let progress = emptyProgress;
-  for (const [index, level] of levels.entries()) progress = completeLevel(progress, index, 20, { moves: level.minimumMoves, optimalMoves: level.minimumMoves });
-  assert.equal(totalStars(progress), 60); assert.equal(progress.finished, true);
+  for (const [index, level] of levels.entries()) progress = completeLevel(progress, index, levels.length, { moves: level.minimumMoves, optimalMoves: level.minimumMoves });
+  assert.equal(totalStars(progress), 75); assert.equal(progress.finished, true);
   const replayed = completeLevel(progress, 0, 20, { moves: 40, optimalMoves: 5 });
-  assert.equal(replayed, progress); assert.equal(totalStars(parseProgress(JSON.stringify(progress), 20)), 60);
+  assert.equal(replayed, progress); assert.equal(totalStars(parseProgress(JSON.stringify(progress), levels.length)), 75);
 });

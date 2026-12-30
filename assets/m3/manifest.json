@@ -1,0 +1,436 @@
+[
+  {
+    "path": "mechanisms/cyan_switch_inactive.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Cyan switch inactive sprite",
+    "content_box": [
+      21,
+      19,
+      249,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/cyan_switch_active.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Cyan switch active sprite",
+    "content_box": [
+      15,
+      19,
+      253,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/cyan_door_closed.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Cyan door closed sprite",
+    "content_box": [
+      22,
+      19,
+      389,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/cyan_door_closed_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Cyan door closed rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      21,
+      199,
+      388
+    ]
+  },
+  {
+    "path": "mechanisms/cyan_door_open.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Cyan door open sprite",
+    "content_box": [
+      39,
+      19,
+      369,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/cyan_door_open_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Cyan door open rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      41,
+      199,
+      371
+    ]
+  },
+  {
+    "path": "mechanisms/amber_switch_inactive.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Amber switch inactive sprite",
+    "content_box": [
+      21,
+      19,
+      249,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/amber_switch_active.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Amber switch active sprite",
+    "content_box": [
+      15,
+      19,
+      253,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/amber_door_closed.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Amber door closed sprite",
+    "content_box": [
+      22,
+      19,
+      389,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/amber_door_closed_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Amber door closed rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      21,
+      199,
+      388
+    ]
+  },
+  {
+    "path": "mechanisms/amber_door_open.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Amber door open sprite",
+    "content_box": [
+      39,
+      19,
+      369,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/amber_door_open_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Amber door open rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      41,
+      199,
+      371
+    ]
+  },
+  {
+    "path": "mechanisms/purple_switch_inactive.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Purple switch inactive sprite",
+    "content_box": [
+      21,
+      19,
+      249,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/purple_switch_active.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Purple switch active sprite",
+    "content_box": [
+      16,
+      19,
+      253,
+      200
+    ]
+  },
+  {
+    "path": "mechanisms/purple_door_closed.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Purple door closed sprite",
+    "content_box": [
+      22,
+      19,
+      389,
+      200
+    ]
+  },
+  {
+    "path": "mechanisms/purple_door_closed_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Purple door closed rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      21,
+      200,
+      388
+    ]
+  },
+  {
+    "path": "mechanisms/purple_door_open.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Purple door open sprite",
+    "content_box": [
+      39,
+      19,
+      369,
+      200
+    ]
+  },
+  {
+    "path": "mechanisms/purple_door_open_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Purple door open rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      41,
+      200,
+      371
+    ]
+  },
+  {
+    "path": "mechanisms/coral_switch_inactive.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Coral switch inactive sprite",
+    "content_box": [
+      21,
+      18,
+      249,
+      199
+    ]
+  },
+  {
+    "path": "mechanisms/coral_switch_active.png",
+    "dimensions": [
+      268,
+      216
+    ],
+    "description": "Coral switch active sprite",
+    "content_box": [
+      16,
+      18,
+      253,
+      200
+    ]
+  },
+  {
+    "path": "mechanisms/coral_door_closed.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Coral door closed sprite",
+    "content_box": [
+      22,
+      19,
+      389,
+      200
+    ]
+  },
+  {
+    "path": "mechanisms/coral_door_closed_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Coral door closed rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      21,
+      200,
+      388
+    ]
+  },
+  {
+    "path": "mechanisms/coral_door_open.png",
+    "dimensions": [
+      410,
+      216
+    ],
+    "description": "Coral door open sprite",
+    "content_box": [
+      39,
+      19,
+      369,
+      200
+    ]
+  },
+  {
+    "path": "mechanisms/coral_door_open_vertical.png",
+    "dimensions": [
+      216,
+      410
+    ],
+    "description": "Coral door open rotated 90\u00b0 for vertical orientation",
+    "content_box": [
+      19,
+      41,
+      200,
+      371
+    ]
+  },
+  {
+    "path": "ui_fx/cyan_switch_inactive_icon.png",
+    "dimensions": [
+      147,
+      155
+    ],
+    "description": "UI-sized inactive switch",
+    "content_box": [
+      28,
+      31,
+      133,
+      134
+    ]
+  },
+  {
+    "path": "ui_fx/cyan_switch_active_icon.png",
+    "dimensions": [
+      152,
+      155
+    ],
+    "description": "UI-sized activated switch",
+    "content_box": [
+      26,
+      31,
+      133,
+      134
+    ]
+  },
+  {
+    "path": "ui_fx/cyan_door_closed_icon.png",
+    "dimensions": [
+      155,
+      155
+    ],
+    "description": "UI-sized closed gate",
+    "content_box": [
+      30,
+      31,
+      150,
+      134
+    ]
+  },
+  {
+    "path": "ui_fx/cyan_door_open_icon.png",
+    "dimensions": [
+      152,
+      155
+    ],
+    "description": "UI-sized open gate",
+    "content_box": [
+      36,
+      31,
+      147,
+      134
+    ]
+  },
+  {
+    "path": "ui_fx/switch_opens_door_hint.png",
+    "dimensions": [
+      379,
+      156
+    ],
+    "description": "Cyan switch-to-door instructional diagram",
+    "content_box": [
+      32,
+      39,
+      371,
+      125
+    ]
+  },
+  {
+    "path": "ui_fx/switch_activation_ring.png",
+    "dimensions": [
+      193,
+      184
+    ],
+    "description": "Glowing cyan switch activation halo",
+    "content_box": [
+      68,
+      19,
+      193,
+      165
+    ]
+  },
+  {
+    "path": "ui_fx/door_unlock_burst.png",
+    "dimensions": [
+      195,
+      184
+    ],
+    "description": "Cyan unlock shimmer burst",
+    "content_box": [
+      45,
+      20,
+      177,
+      160
+    ]
+  }
+]
